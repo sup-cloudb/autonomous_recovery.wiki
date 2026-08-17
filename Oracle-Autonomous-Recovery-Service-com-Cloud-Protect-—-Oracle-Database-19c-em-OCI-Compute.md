@@ -1,87 +1,166 @@
-# Oracle Autonomous Recovery Service com Cloud Protect — Oracle Database 19c em OCI Compute
+<html><body>
+<!--StartFragment--><html><head></head><body><h1>Oracle Autonomous Recovery Service + Cloud Protect</h1><h2>Oracle Database 19c self-managed em OCI Compute</h2><blockquote><p><strong>Objetivo do laboratório</strong><br>Validar se uma Oracle Database 19c instalada manualmente em uma OCI Compute Instance pode ser protegida pelo <strong>Autonomous Recovery Service via Cloud Protect</strong>, mesmo com os <strong>datafiles não criptografados com TDE</strong>.</p></blockquote><hr><h2>Resultado em uma frase</h2><blockquote><p>✅ <strong>Sim.</strong> O banco foi registrado com sucesso como <strong>Protected Database</strong>, realizou backup Level 0 para o Recovery Service e habilitou <strong>Real-Time Redo</strong>, mantendo os tablespaces com <code>ENCRYPTED = NO</code>.</p></blockquote><hr><h2>Sumário</h2><ul><li><p><a href="#1-arquitetura-do-laborat%C3%B3rio">1. Arquitetura do laboratório</a></p></li><li><p><a href="#2-ambiente">2. Ambiente</a></p></li><li><p><a href="#3-estado-inicial">3. Estado inicial</a></p></li><li><p><a href="#4-configura%C3%A7%C3%A3o-da-tde-wallet">4. Configuração da TDE Wallet</a></p></li><li><p><a href="#5-autologin">5. AUTOLOGIN</a></p></li><li><p><a href="#6-sqlcl-e-cloud-protect-fleet-agent">6. SQLcl e Cloud Protect Fleet Agent</a></p></li><li><p><a href="#7-autentica%C3%A7%C3%A3o-oci">7. Autenticação OCI</a></p></li><li><p><a href="#8-recovery-service-subnet">8. Recovery Service Subnet</a></p></li><li><p><a href="#9-protection-policy">9. Protection Policy</a></p></li><li><p><a href="#10-sysbackup-e-conex%C3%A3o-do-fleet-agent">10. SYSBACKUP e conexão do Fleet Agent</a></p></li><li><p><a href="#11-prechecks">11. Prechecks</a></p></li><li><p><a href="#12-archivelog">12. ARCHIVELOG</a></p></li><li><p><a href="#13-valida%C3%A7%C3%A3o-do-onboarding">13. Validação do onboarding</a></p></li><li><p><a href="#14-registro-da-database">14. Registro da database</a></p></li><li><p><a href="#15-primeiro-backup">15. Primeiro backup</a></p></li><li><p><a href="#16-criptografia-dos-backups">16. Criptografia dos backups</a></p></li><li><p><a href="#17-real-time-redo">17. Real-Time Redo</a></p></li><li><p><a href="#18-schedules">18. Schedules</a></p></li><li><p><a href="#19-troubleshooting">19. Troubleshooting</a></p></li><li><p><a href="#20-resultado-final">20. Resultado final</a></p></li><li><p><a href="#21-comandos-%C3%BAteis">21. Comandos úteis</a></p></li><li><p><a href="#22-seguran%C3%A7a">22. Segurança</a></p></li></ul><hr><h1>1. Arquitetura do laboratório</h1><pre><code class="language-text">OCI Compute Instance
+└── Oracle Database 19.29
+    ├── CDB: ORCL
+    ├── PDB: ORCLPDB
+    ├── Datafiles sem TDE
+    ├── TDE Wallet OPEN/AUTOLOGIN
+    ├── SQLcl 26.2
+    └── Cloud Protect Fleet Agent
+            │
+            │ RMAN / libra.so
+            │
+            ▼
+    Autonomous Recovery Service
+    ├── Protected Database
+    ├── Bronze Policy — 14 dias
+    ├── Level 0 Backup
+    └── Real-Time Redo
+</code></pre><hr><h1>2. Ambiente</h1>
+Componente | Valor
+-- | --
+Oracle Database | 19c Enterprise Edition
+RU | 19.29.0.0.0
+DB Unique Name | ORCL
+PDB | ORCLPDB
+Sistema operacional | Oracle Linux 8.10
+SQLcl | 26.2.1
+Região OCI | ca-montreal-1
+Recovery Service Policy | Bronze
+Retenção | 14 dias
 
-## Objetivo
+<hr><h1>21. Comandos úteis</h1><h2>Status da database</h2><pre><code class="language-text">rcv show database
+</code></pre><h2>RMAN settings</h2><pre><code class="language-text">rcv show rman
+</code></pre><h2>Schedules</h2><pre><code class="language-text">rcv show schedule
+</code></pre><h2>Restore range</h2><pre><code class="language-text">rcv show restore_range
+</code></pre><h2>Backup Level 0</h2><pre><code class="language-text">rcv backup database -level 0
+</code></pre><h2>Backup Level 1</h2><pre><code class="language-text">rcv backup database -level 1
+</code></pre><h2>Health checks</h2><pre><code class="language-text">rcv run checks
+</code></pre><h2>Onboarding prechecks</h2><pre><code class="language-text">rcv run checks -group ONBOARDING_PRECHECKS
+</code></pre><h2>Real-Time Redo prechecks</h2><pre><code class="language-text">rcv run checks -group REALTIME_REDO_PRECHECKS
+</code></pre><h2>Habilitar Real-Time Redo</h2><pre><code class="language-text">rcv add realtime_redo
+</code></pre><h2>Remover Real-Time Redo</h2><pre><code class="language-text">rcv remove realtime_redo
+</code></pre><h2>TRACE</h2><pre><code class="language-text">rcv configure log -log_level TRACE
+</code></pre><h2>OCI Java SDK DEBUG</h2><pre><code class="language-bash">export JAVA_TOOL_OPTIONS="-Dorg.slf4j.simpleLogger.defaultLogLevel=debug"
+</code></pre><hr><h1>22. Segurança</h1><p>Antes de publicar em um GitHub público, substitua:</p><pre><code class="language-text">&lt;TENANCY_OCID&gt;
+&lt;USER_OCID&gt;
+&lt;COMPARTMENT_OCID&gt;
+&lt;VCN_OCID&gt;
+&lt;SUBNET_OCID&gt;
+&lt;RECOVERY_SERVICE_SUBNET_OCID&gt;
+&lt;PROTECTION_POLICY_OCID&gt;
+&lt;PROTECTED_DATABASE_OCID&gt;
+&lt;FINGERPRINT&gt;
+&lt;WALLET_PASSWORD&gt;
+</code></pre><p>Nunca publique:</p><pre><code class="language-text">oci_api_key.pem
+private keys
+wallet passwords
+API signing keys
+Authorization headers
+tokens
+</code></pre><hr><h1>Conclusão</h1><p>Este laboratório demonstrou com sucesso o fluxo:</p><pre><code class="language-text">Oracle Database 19.29
+self-managed em OCI Compute
+        │
+        │ Datafiles ENCRYPTED = NO
+        │ TDE Wallet OPEN/AUTOLOGIN
+        ▼
+Cloud Protect Fleet Agent
+        │
+        │ RMAN / libra.so
+        ▼
+Autonomous Recovery Service
+        │
+        ├── Protected Database Active
+        ├── Bronze — 14 dias
+        ├── Level 0 Backup
+        └── Real-Time Redo
+</code></pre><blockquote><p><strong>Conclusão prática:</strong> neste laboratório, não foi necessário criptografar previamente os datafiles com TDE para que o Cloud Protect registrasse a database e realizasse a proteção no Autonomous Recovery Service.</p></blockquote></body></html><!--EndFragment-->
+</body>
+</html># Oracle Autonomous Recovery Service + Cloud Protect
 
-Este documento descreve, passo a passo, o laboratório realizado para proteger um Oracle Database 19c instalado manualmente em uma OCI Compute Instance utilizando:
+## Oracle Database 19c self-managed em OCI Compute
 
-* Oracle Autonomous Recovery Service
-* Cloud Protect Fleet Agent
-* SQLcl `rcv`
-* RMAN
-* TDE Wallet
-* Real-Time Redo
-
-O objetivo principal do teste foi responder à seguinte pergunta:
-
-> É possível proteger com o Autonomous Recovery Service, via Cloud Protect, um Oracle Database cujos datafiles não estão criptografados com TDE?
-
-O resultado do laboratório foi **sim**.
-
-A database permaneceu com seus tablespaces/datafiles não criptografados, enquanto:
-
-* TDE Wallet foi configurada;
-* TDE master encryption keys foram criadas;
-* Wallet foi configurada como AUTOLOGIN;
-* Cloud Protect passou no `Encryption Key Check`;
-* Database foi registrada como Protected Database;
-* Backup Level 0 foi enviado com sucesso;
-* Real-Time Redo foi habilitado.
-
-> **Importante:** este documento registra um resultado prático de laboratório. Ele não deve ser interpretado como uma declaração oficial da matriz de suporte Oracle para Oracle Database self-managed em OCI Compute.
+> **Objetivo do laboratório**
+> Validar se uma Oracle Database 19c instalada manualmente em uma OCI Compute Instance pode ser protegida pelo **Autonomous Recovery Service via Cloud Protect**, mesmo com os **datafiles não criptografados com TDE**.
 
 ---
 
-# 1. Ambiente utilizado
+## Resultado em uma frase
 
-## Oracle Database
+> ✅ **Sim.** O banco foi registrado com sucesso como **Protected Database**, realizou backup Level 0 para o Recovery Service e habilitou **Real-Time Redo**, mantendo os tablespaces com `ENCRYPTED = NO`.
 
-```text
-Oracle Database 19c Enterprise Edition
-Release: 19.0.0.0.0
-RU: 19.29.0.0.0
-```
+---
 
-Database:
+## Sumário
 
-```text
-DB_UNIQUE_NAME = ORCL
-```
+* [[1. Arquitetura do laboratório](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#1-arquitetura-do-laborat%C3%B3rio)](#1-arquitetura-do-laboratório)
+* [[2. Ambiente](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#2-ambiente)](#2-ambiente)
+* [[3. Estado inicial](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#3-estado-inicial)](#3-estado-inicial)
+* [[4. Configuração da TDE Wallet](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#4-configura%C3%A7%C3%A3o-da-tde-wallet)](#4-configuração-da-tde-wallet)
+* [[5. AUTOLOGIN](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#5-autologin)](#5-autologin)
+* [[6. SQLcl e Cloud Protect Fleet Agent](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#6-sqlcl-e-cloud-protect-fleet-agent)](#6-sqlcl-e-cloud-protect-fleet-agent)
+* [[7. Autenticação OCI](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#7-autentica%C3%A7%C3%A3o-oci)](#7-autenticação-oci)
+* [[8. Recovery Service Subnet](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#8-recovery-service-subnet)](#8-recovery-service-subnet)
+* [[9. Protection Policy](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#9-protection-policy)](#9-protection-policy)
+* [[10. SYSBACKUP e conexão do Fleet Agent](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#10-sysbackup-e-conex%C3%A3o-do-fleet-agent)](#10-sysbackup-e-conexão-do-fleet-agent)
+* [[11. Prechecks](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#11-prechecks)](#11-prechecks)
+* [[12. ARCHIVELOG](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#12-archivelog)](#12-archivelog)
+* [[13. Validação do onboarding](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#13-valida%C3%A7%C3%A3o-do-onboarding)](#13-validação-do-onboarding)
+* [[14. Registro da database](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#14-registro-da-database)](#14-registro-da-database)
+* [[15. Primeiro backup](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#15-primeiro-backup)](#15-primeiro-backup)
+* [[16. Criptografia dos backups](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#16-criptografia-dos-backups)](#16-criptografia-dos-backups)
+* [[17. Real-Time Redo](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#17-real-time-redo)](#17-real-time-redo)
+* [[18. Schedules](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#18-schedules)](#18-schedules)
+* [[19. Troubleshooting](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#19-troubleshooting)](#19-troubleshooting)
+* [[20. Resultado final](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#20-resultado-final)](#20-resultado-final)
+* [[21. Comandos úteis](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#21-comandos-%C3%BAteis)](#21-comandos-úteis)
+* [[22. Segurança](https://github.com/sup-cloudb/autonomous_recovery/wiki/Oracle-Autonomous-Recovery-Service-com-Cloud-Protect-%E2%80%94-Oracle-Database-19c-em-OCI-Compute/_edit#22-seguran%C3%A7a)](#22-segurança)
 
-PDB:
+---
 
-```text
-ORCLPDB
-```
-
-## Sistema operacional
-
-```text
-Oracle Linux Server 8.10
-x86-64
-```
-
-## SQLcl
-
-Versão utilizada:
-
-```text
-SQLcl: Release 26.2.1
-```
-
-## Região OCI
+# 1. Arquitetura do laboratório
 
 ```text
-Canada Southeast (Montreal)
-ca-montreal-1
+OCI Compute Instance
+└── Oracle Database 19.29
+    ├── CDB: ORCL
+    ├── PDB: ORCLPDB
+    ├── Datafiles sem TDE
+    ├── TDE Wallet OPEN/AUTOLOGIN
+    ├── SQLcl 26.2
+    └── Cloud Protect Fleet Agent
+            │
+            │ RMAN / libra.so
+            │
+            ▼
+    Autonomous Recovery Service
+    ├── Protected Database
+    ├── Bronze Policy — 14 dias
+    ├── Level 0 Backup
+    └── Real-Time Redo
 ```
 
 ---
 
-# 2. Estado inicial da database
+# 2. Ambiente
 
-Inicialmente nenhum tablespace estava criptografado.
+| Componente              | Valor                  |
+| ----------------------- | ---------------------- |
+| Oracle Database         | 19c Enterprise Edition |
+| RU                      | 19.29.0.0.0            |
+| DB Unique Name          | `ORCL`                 |
+| PDB                     | `ORCLPDB`              |
+| Sistema operacional     | Oracle Linux 8.10      |
+| SQLcl                   | 26.2.1                 |
+| Região OCI              | `ca-montreal-1`        |
+| Recovery Service Policy | Bronze                 |
+| Retenção                | 14 dias                |
 
-Consulta:
+---
+
+# 3. Estado inicial
+
+## Datafiles não criptografados
 
 ```sql
 SELECT con_id,
@@ -91,7 +170,7 @@ FROM cdb_tablespaces
 ORDER BY con_id, tablespace_name;
 ```
 
-Resultado esperado:
+Resultado:
 
 ```text
 SYSTEM      NO
@@ -101,13 +180,11 @@ UNDOTBS1    NO
 USERS       NO
 ```
 
-Isso foi mantido durante todo o laboratório.
+> ✅ Esse estado foi mantido durante todo o laboratório.
 
 ---
 
-# 3. Verificação inicial da TDE Wallet
-
-Consulta:
+## TDE Wallet inicialmente indisponível
 
 ```sql
 SELECT con_id,
@@ -119,7 +196,7 @@ FROM v$encryption_wallet
 ORDER BY con_id;
 ```
 
-Inicialmente o estado era:
+Estado inicial:
 
 ```text
 STATUS          WALLET_TYPE
@@ -127,7 +204,7 @@ STATUS          WALLET_TYPE
 NOT_AVAILABLE   UNKNOWN
 ```
 
-O Oracle estava procurando a wallet em:
+Wallet location:
 
 ```text
 /u01/app/oracle/admin/ORCL/wallet
@@ -137,25 +214,23 @@ O Oracle estava procurando a wallet em:
 
 # 4. Configuração da TDE Wallet
 
-Foi utilizado:
+Configuração utilizada:
 
 ```text
 WALLET_ROOT=/u01/app/oracle/admin/ORCL/wallet
 ```
 
-e:
-
 ```text
 TDE_CONFIGURATION=KEYSTORE_CONFIGURATION=FILE
 ```
 
-O keystore efetivo ficou em:
+O keystore foi criado em:
 
 ```text
 /u01/app/oracle/admin/ORCL/wallet/tde
 ```
 
-Arquivos observados:
+Arquivos:
 
 ```text
 ewallet.p12
@@ -164,11 +239,9 @@ ewallet_2026081718424919_recovery_service_test.p12
 
 ---
 
-# 5. Criação das TDE Master Keys
+## TDE Master Keys
 
-Após criação e abertura do keystore, foram criadas as master encryption keys.
-
-Posteriormente elas puderam ser confirmadas com:
+Validação:
 
 ```sql
 SELECT con_id,
@@ -184,19 +257,17 @@ ORDER BY con_id, creation_time;
 Foram encontradas chaves para:
 
 ```text
-CON_ID 1
-CON_ID 3
+CON_ID = 1
+CON_ID = 3
 ```
 
-As chaves foram criadas antes do onboarding e antes do primeiro backup do Recovery Service.
-
-Isso é importante porque posteriormente foi possível confirmar que o Cloud Protect **não criou novas TDE master keys durante o backup**.
+> ✅ As master keys foram criadas antes do onboarding e antes do primeiro backup.
 
 ---
 
-# 6. Configuração de AUTOLOGIN
+# 5. AUTOLOGIN
 
-Foi criado o auto-login keystore:
+Criação:
 
 ```sql
 ADMINISTER KEY MANAGEMENT
@@ -205,13 +276,15 @@ FROM KEYSTORE '/u01/app/oracle/admin/ORCL/wallet/tde'
 IDENTIFIED BY "<WALLET_PASSWORD>";
 ```
 
-Isso criou:
+Arquivo criado:
 
 ```text
 cwallet.sso
 ```
 
-Foi realizado restart da database para validar que a wallet abriria automaticamente:
+---
+
+## Validação após restart
 
 ```sql
 shutdown abort;
@@ -238,41 +311,30 @@ CON_ID STATUS WALLET_TYPE
 3      OPEN   AUTOLOGIN
 ```
 
-Com isso foi comprovado que a wallet estava disponível automaticamente após restart.
+> ✅ Wallet abrindo automaticamente após restart.
 
 ---
 
-# 7. Verificação da biblioteca `libra.so`
+# 6. SQLcl e Cloud Protect Fleet Agent
 
-No Oracle Database 19.29 a biblioteca necessária já estava presente:
+## Problema inicial
 
-```bash
-ls -l $ORACLE_HOME/lib/libra.so
-```
-
-Resultado:
-
-```text
-/u01/app/oracle/product/19c/dbhome_1/lib/libra.so
-```
-
----
-
-# 8. Atualização do SQLcl
-
-A versão antiga:
+SQLcl antigo:
 
 ```text
 SQLcl 21.4
 ```
 
-não reconhecia:
+Resultado:
 
 ```text
 rcv
+Unknown Command
 ```
 
-Após atualização:
+---
+
+## Após atualização
 
 ```bash
 sql -version
@@ -284,15 +346,33 @@ Resultado:
 SQLcl: Release 26.2.1
 ```
 
-O comando `rcv` passou a estar disponível.
+O comando passou a funcionar:
+
+```text
+HELP RCV
+```
 
 ---
 
-# 9. Configuração da autenticação OCI
+## Biblioteca SBT
 
-Foi criada uma API Signing Key pela OCI Console.
+```bash
+ls -l $ORACLE_HOME/lib/libra.so
+```
 
-Estrutura utilizada:
+Resultado:
+
+```text
+/u01/app/oracle/product/19c/dbhome_1/lib/libra.so
+```
+
+> ✅ `libra.so` disponível no Oracle Home.
+
+---
+
+# 7. Autenticação OCI
+
+Estrutura:
 
 ```text
 /home/oracle/.oci/
@@ -308,7 +388,7 @@ chmod 600 /home/oracle/.oci/config
 chmod 600 /home/oracle/.oci/oci_api_key.pem
 ```
 
-Exemplo do arquivo:
+Exemplo:
 
 ```ini
 [DEFAULT]
@@ -319,29 +399,9 @@ region=ca-montreal-1
 key_file=/home/oracle/.oci/oci_api_key.pem
 ```
 
-> Não publicar private keys, fingerprints ou OCIDs reais em repositórios públicos.
+---
 
-## Erro encontrado
-
-Inicialmente havia um comentário na mesma linha de `key_file`:
-
-```text
-# TODO
-```
-
-Isso provocou:
-
-```text
-RCV-00230: Failed to update permissions for file ...
-```
-
-A linha correta ficou:
-
-```ini
-key_file=/home/oracle/.oci/oci_api_key.pem
-```
-
-Depois:
+## Configuração no Fleet Agent
 
 ```text
 rcv configure authentication -method api_key -oci_config /home/oracle/.oci/config
@@ -369,47 +429,35 @@ Profile Name: DEFAULT
 
 ---
 
-# 10. Atenção à região OCI
+## Atenção à região
 
-Inicialmente o arquivo estava configurado incorretamente com:
+Configuração incorreta inicial:
 
 ```ini
 region=us-ashburn-1
 ```
 
-Enquanto todos os recursos estavam em:
-
-```text
-ca-montreal-1
-```
-
-Foi corrigido para:
+Configuração correta:
 
 ```ini
 region=ca-montreal-1
 ```
 
-Depois a autenticação foi reconfigurada:
-
-```text
-rcv configure authentication -method api_key -oci_config /home/oracle/.oci/config
-```
+> ⚠️ Recovery Service é regional. O `config` OCI precisa apontar para a mesma região dos recursos.
 
 ---
 
-# 11. Recovery Service Subnet
+# 8. Recovery Service Subnet
 
-Foi utilizada uma Recovery Service Subnet já existente.
+Recurso utilizado:
 
-Exemplo:
+| Item   | Valor           |
+| ------ | --------------- |
+| Nome   | `recovery_sub`  |
+| Região | `ca-montreal-1` |
+| Estado | `Active`        |
 
-```text
-Name: recovery_sub
-State: Active
-Region: ca-montreal-1
-```
-
-Validação pelo Cloud Protect:
+Validação:
 
 ```text
 rcv show recovery_service_subnet -id <RECOVERY_SERVICE_SUBNET_OCID>
@@ -423,9 +471,9 @@ Lifecycle State: Active
 
 ---
 
-# 12. Protection Policy
+# 9. Protection Policy
 
-Foi utilizada a policy Oracle-defined:
+Policy utilizada:
 
 ```text
 Bronze
@@ -453,9 +501,9 @@ Backup Retention Period: 14 days
 
 ---
 
-# 13. Criação do usuário SYSBACKUP do Cloud Protect
+# 10. SYSBACKUP e conexão do Fleet Agent
 
-No SQLcl:
+Criação:
 
 ```text
 rcv add sysbackup_user -db_unique_name ORCL -oracle_home /u01/app/oracle/product/19c/dbhome_1 -oracle_sid ORCL
@@ -467,48 +515,57 @@ Resultado:
 rcv add sysbackup_user completed successfully
 ```
 
-O Fleet Agent informou que a database poderia ser acessada usando:
+Conexão criada:
 
 ```bash
 sql -name orcl_rcv_conn
 ```
 
-> O alias foi criado em minúsculas.
+> ⚠️ O alias foi criado em minúsculas.
 
 ---
 
-# 14. Pré-checks de onboarding
-
-Conectado via:
-
-```bash
-sql -name orcl_rcv_conn
-```
-
-foi executado:
+# 11. Prechecks
 
 ```text
 rcv run checks -group ONBOARDING_PRECHECKS
 ```
 
-Inicialmente houve falha:
+Resultado final:
+
+| Check                       | Status |
+| --------------------------- | ------ |
+| Archive Log Mode Check      | ✅ PASS |
+| Backup Tape IO Slaves Check | ✅ PASS |
+| Database Status Check       | ✅ PASS |
+| Database Version Check      | ✅ PASS |
+| Encryption Key Check        | ✅ PASS |
+
+O ponto principal:
+
+```text
+Encryption Key Check
+Status: PASS
+```
+
+Mesmo com:
+
+```text
+Datafiles ENCRYPTED = NO
+```
+
+---
+
+# 12. ARCHIVELOG
+
+Inicialmente:
 
 ```text
 Archive Log Mode Check
 Status: FAIL
 ```
 
-Motivo:
-
-```text
-Database is not configured to archive redo logs.
-```
-
----
-
-# 15. Ativação de ARCHIVELOG
-
-Como SYSDBA:
+Correção:
 
 ```sql
 shutdown immediate;
@@ -523,89 +580,15 @@ Validação:
 archive log list;
 ```
 
-Depois os prechecks passaram:
-
-```text
-Archive Log Mode Check       PASS
-Backup Tape IO Slaves Check  PASS
-Database Status Check        PASS
-Database Version Check       PASS
-Encryption Key Check         PASS
-```
-
-O ponto importante para este laboratório foi:
-
-```text
-Encryption Key Check: PASS
-```
-
-apesar dos datafiles permanecerem:
-
-```text
-ENCRYPTED = NO
-```
-
 ---
 
-# 16. Validação do onboarding
-
-Antes do registro real foi utilizado `-validate`:
+# 13. Validação do onboarding
 
 ```text
-rcv add database \
--compartment_id <COMPARTMENT_OCID> \
--recovery_service_subnets <RECOVERY_SERVICE_SUBNET_OCID> \
--protection_policy_id <BRONZE_POLICY_OCID> \
--validate
+rcv add database -compartment_id <COMPARTMENT_OCID> -recovery_service_subnets <RECOVERY_SERVICE_SUBNET_OCID> -protection_policy_id <BRONZE_POLICY_OCID> -validate
 ```
 
-No SQLcl o comando foi executado em uma linha.
-
----
-
-# 17. Problema com `compartment_id`
-
-O `-validate` inicialmente falhou com:
-
-```text
-CreateProtectedDatabase
-404 NotAuthorizedOrNotFound
-```
-
-Foram investigados:
-
-* IAM;
-* região;
-* Recovery Service Subnet;
-* Protection Policy;
-* policies do serviço `rcs`;
-* endpoint;
-* payload da API.
-
-O TRACE mostrou:
-
-```text
-Request Endpoint:
-https://recovery.ca-montreal-1.oci.oraclecloud.com/20210216/protectedDatabases
-```
-
-e:
-
-```text
-opcDryRun=true
-```
-
-A causa real foi finalmente identificada:
-
-> **O OCID do compartment utilizado estava incorreto.**
-
-Depois de corrigir o `compartment_id`, o comando:
-
-```text
-rcv add database ... -validate
-```
-
-retornou:
+Resultado final:
 
 ```text
 Database is ready to be onboarded to Recovery Service.
@@ -614,36 +597,25 @@ rcv add database completed successfully
 
 ---
 
-# 18. Registro da database
+# 14. Registro da database
 
-Depois da validação foi executado o mesmo comando sem:
+Mesmo comando, sem `-validate`:
 
 ```text
--validate
+rcv add database -compartment_id <COMPARTMENT_OCID> -recovery_service_subnets <RECOVERY_SERVICE_SUBNET_OCID> -protection_policy_id <BRONZE_POLICY_OCID>
 ```
 
-Exemplo:
+Etapas executadas:
 
-```text
-rcv add database \
--compartment_id <CORRECT_COMPARTMENT_OCID> \
--recovery_service_subnets <RECOVERY_SERVICE_SUBNET_OCID> \
--protection_policy_id <BRONZE_POLICY_OCID>
-```
-
-O onboarding passou por nove etapas:
-
-```text
 1. Prechecks
-2. Initializing metadata directory
-3. Onboarding database to Recovery Service
-4. Updating client configuration
-5. Registering database with recovery catalog
-6. Configuring RMAN
-7. Backing up control file
-8. Saving metadata
-9. Scheduling tasks
-```
+2. Inicialização do metadata directory
+3. Onboarding no Recovery Service
+4. Atualização da configuração do cliente
+5. Registro no recovery catalog
+6. Configuração do RMAN
+7. Backup do controlfile
+8. Salvamento de metadata
+9. Criação dos schedules
 
 Resultado:
 
@@ -653,9 +625,7 @@ rcv add database completed successfully
 
 ---
 
-# 19. Validação do Protected Database
-
-Foi executado:
+## Protected Database
 
 ```text
 rcv show database
@@ -669,22 +639,11 @@ Display Name:      orcl
 Status:            Active
 Protection Policy: Bronze
 Retention Period:  14 days
-Real-time Redo:    false
-```
-
-A database passou então a aparecer na OCI Console em:
-
-```text
-Oracle AI Database
-→ Database Backups
-→ Protected Databases
 ```
 
 ---
 
-# 20. Primeiro backup
-
-Foi executado um backup Level 0:
+# 15. Primeiro backup
 
 ```text
 rcv backup database -level 0
@@ -698,40 +657,30 @@ rcv backup database completed successfully
 
 ---
 
-# 21. Backup registrado no RMAN
-
-No RMAN:
+## Validação no RMAN
 
 ```rman
 LIST BACKUP OF DATABASE;
 ```
 
-As peças apareceram com:
+Resultado:
 
 ```text
 Device Type: SBT_TAPE
 Media: Recovery Appliance (ORCL)
 ```
 
-Exemplo:
-
-```text
-Tag: CE_L0_DB_BP_...
-Handle: CE_..._ORCL_...
-Media: Recovery Appliance (ORCL)
-```
-
 ---
 
-# 22. Configuração RMAN tradicional
+# 16. Criptografia dos backups
 
-No RMAN:
+## Configuração RMAN tradicional
 
 ```rman
 show all;
 ```
 
-Resultado relevante:
+Resultado:
 
 ```text
 CONFIGURE ENCRYPTION FOR DATABASE ON;
@@ -740,33 +689,23 @@ CONFIGURE ENCRYPTION ALGORITHM 'AES128';
 
 ---
 
-# 23. Configuração RMAN do Cloud Protect
-
-No SQLcl:
+## Configuração do Cloud Protect
 
 ```text
 rcv show rman
 ```
 
-Resultado:
+Resultado relevante:
 
 ```text
-compression_algorithm           LOW
-archive_log_backup_interval     3600
-client_max_channels             16
 lib_ra_location                 /u01/app/oracle/product/19c/dbhome_1/lib/libra.so
 encryption_algorithm            AES256
-preferred_backup_db_unique_name ORCL
-rman_version                    19.29.0.0.0
+archive_log_backup_interval     3600
 ```
-
-Isso mostra que o Fleet Agent mantém configurações próprias para o fluxo do Recovery Service.
 
 ---
 
-# 24. Investigação da criptografia das backup pieces
-
-Consulta:
+## Backup pieces
 
 ```sql
 SELECT recid,
@@ -782,130 +721,52 @@ ORDER BY completion_time DESC;
 
 Resultado observado:
 
-```text
-Archive log pieces    ENCRYPTED = YES
-Controlfile pieces    ENCRYPTED = YES
-Datafile Level 0      ENCRYPTED = NO
-```
+| Tipo                   | ENCRYPTED |
+| ---------------------- | --------- |
+| Archive Log            | `YES`     |
+| Controlfile / metadata | `YES`     |
+| Datafile Level 0       | `NO`      |
 
 Exemplos:
 
 ```text
-CE_ARCH_BP_*       YES
-TAG...             YES
-CE_L0_DB_BP_*      NO
+CE_ARCH_BP_*      YES
+TAG*              YES
+CE_L0_DB_BP_*     NO
 ```
 
-Uma consulta correlacionando sets e pieces confirmou:
-
-```sql
-SELECT s.recid AS bs_recid,
-       p.recid AS bp_recid,
-       s.backup_type,
-       s.incremental_level,
-       p.encrypted,
-       p.tag,
-       p.handle
-FROM v$backup_set s
-JOIN v$backup_piece p
-  ON p.set_stamp = s.set_stamp
- AND p.set_count = s.set_count
-ORDER BY p.recid;
-```
-
-Os Level 0 de datafiles foram:
-
-```text
-BACKUP_TYPE = I
-INCREMENTAL_LEVEL = 0
-ENCRYPTED = NO
-```
-
-Enquanto archive logs e controlfiles apareceram como:
-
-```text
-ENCRYPTED = YES
-```
-
-## Observação
-
-Esse comportamento requer análise específica da arquitetura Recovery Appliance / Recovery Service e não deve ser interpretado simplesmente como prova de armazenamento em plaintext.
-
-O laboratório demonstrou que:
-
-* o Recovery Service aceitou o backup;
-* o Cloud Protect configurou `encryption_algorithm=AES256`;
-* a TDE Wallet e Encryption Key foram pré-requisitos válidos;
-* archive logs e controlfiles aparecem criptografados no metadata RMAN;
-* Level 0 de datafiles utilizou comportamento diferente.
+> ⚠️ `ENCRYPTED=NO` para os Level 0 não deve ser interpretado automaticamente como “armazenado em plaintext”. O fluxo Recovery Appliance / Recovery Service utiliza mecanismos específicos via SBT/libra.
 
 ---
 
-# 25. As TDE master keys não foram recriadas durante o backup
+## TDE Master Keys
 
-Foi validado:
+Nenhuma nova master key foi criada durante o backup.
+
+Consulta:
 
 ```sql
 SELECT con_id,
        key_id,
        creation_time,
-       activation_time,
-       tag,
-       keystore_type
+       activation_time
 FROM v$encryption_keys
-ORDER BY con_id, creation_time;
+ORDER BY creation_time;
 ```
 
-As chaves existentes tinham horário anterior ao onboarding/backup.
-
-Portanto:
-
-> O Cloud Protect não criou uma nova TDE master key durante cada backup.
+As keys existentes eram anteriores ao onboarding.
 
 ---
 
-# 26. Wallet utilizada pelo Fleet Agent
+# 17. Real-Time Redo
 
-Inicialmente o Cloud Protect utilizava:
-
-```text
-/u01/app/oracle/rcv/dbs/orcl/wallet
-```
-
-com:
-
-```text
-cwallet.sso
-```
-
-Essa wallet é utilizada pelo Fleet Agent para credenciais do Recovery Service e não deve ser confundida com a TDE wallet da database.
-
-TDE wallet:
-
-```text
-/u01/app/oracle/admin/ORCL/wallet/tde
-```
-
----
-
-# 27. Habilitação do Real-Time Redo
-
-Foi executado:
+Habilitação:
 
 ```text
 rcv add realtime_redo
 ```
 
-Os prechecks mostraram:
-
-```text
-ASM Wallet Check          SKIPPED
-Redo Transport User       PASS
-Server Seps Wallet Check  SKIPPED inicialmente
-Wallet Root Setup         PASS
-```
-
-O Fleet Agent então executou:
+O Fleet Agent executou:
 
 ```text
 Configuring wallet and tnsnames
@@ -919,22 +780,19 @@ Notifying control plane
 Ao final:
 
 ```text
-Action Required:
 Please restart the database to finish enabling real-time redo
 ```
 
----
-
-# 28. Restart após Real-Time Redo
-
-Foi realizado:
+Restart:
 
 ```sql
 shutdown immediate;
 startup;
 ```
 
-Depois:
+---
+
+## Validação
 
 ```text
 rcv show database
@@ -948,9 +806,7 @@ Real-time Redo: true
 
 ---
 
-# 29. Real-Time Redo prechecks
-
-Executado:
+## Prechecks
 
 ```text
 rcv run checks -group REALTIME_REDO_PRECHECKS
@@ -958,32 +814,26 @@ rcv run checks -group REALTIME_REDO_PRECHECKS
 
 Resultado:
 
-```text
-ASM Wallet Check          SKIPPED
-Redo Transport User       PASS
-Server Seps Wallet Check  PASS
-Wallet Root Setup         PASS
+| Check                    | Status    |
+| ------------------------ | --------- |
+| ASM Wallet Check         | ⏭ SKIPPED |
+| Redo Transport User      | ✅ PASS    |
+| Server Seps Wallet Check | ✅ PASS    |
+| Wallet Root Setup        | ✅ PASS    |
 
+```text
 All checks passed.
-```
-
-O `Server Seps Wallet Check` passou depois que o Fleet Agent criou/configurou:
-
-```text
-/u01/app/oracle/admin/ORCL/wallet/server_seps
 ```
 
 ---
 
-# 30. Schedules criados pelo Cloud Protect
-
-Consulta:
+# 18. Schedules
 
 ```text
 rcv show schedule
 ```
 
-## Backup scheduler
+## Backup task poller
 
 ```text
 Name:    orcl_rcv_backup
@@ -991,19 +841,13 @@ Cron:    0 8/15 * * * ?
 Payload: RCV FETCH TASK -SCHEDULED
 ```
 
-Próxima execução observada:
+Isso significa que o Fleet Agent consulta o control plane aproximadamente a cada **15 minutos**.
 
-```text
-22:08 GMT
-```
-
-O scheduler roda aproximadamente a cada 15 minutos para buscar tarefas do control plane.
-
-Isso **não significa que um backup Level 0/1 ocorre necessariamente a cada 15 minutos**.
+> Isso não significa que um Level 0 ou Level 1 seja executado automaticamente a cada 15 minutos.
 
 ---
 
-## Rotação de credenciais VPC
+## Rotação de credenciais
 
 ```text
 Name:    orcl_rcv_rotate_vpc_creds
@@ -1021,13 +865,9 @@ Cron:    0 0 0 1/1 * ?
 Payload: RCV REMOVE LOG
 ```
 
-Execução diária.
-
 ---
 
-# 31. Intervalo de backup de archive logs
-
-Consulta:
+## Archive log backup interval
 
 ```text
 rcv show rman
@@ -1039,177 +879,62 @@ Resultado:
 archive_log_backup_interval = 3600
 ```
 
-Ou seja:
+Logo:
 
 ```text
 3600 segundos = 60 minutos
 ```
 
-O ambiente ficou portanto com:
+---
+
+## Arquitetura de proteção de redo
 
 ```text
-Archived Log Backup Interval = 60 minutos
+ORCL
+ │
+ ├── Real-Time Redo ───────────────► Recovery Service
+ │
+ └── Archived Logs
+       └── Backup a cada 60 minutos
 ```
 
 ---
 
-# 32. Real-Time Redo vs Archive Log Backup
+# 19. Troubleshooting
 
-Com Real-Time Redo habilitado:
+## `rcv` não reconhecido
 
-```text
-Real-time Redo: true
-```
-
-a arquitetura ficou:
+**Erro**
 
 ```text
-Oracle Database ORCL
-        |
-        +---- redo em tempo real -----> Recovery Service
-        |
-        +---- archived logs
-                    |
-                    +---- backup periódico
-                          a cada 3600 segundos
-                          = 60 minutos
-```
-
-O Real-Time Redo reduz a dependência do intervalo periódico de archived log backups para proteção contra perda de dados.
-
----
-
-# 33. Health do Protected Database
-
-Logo após onboarding, backup e habilitação de Real-Time Redo foi observado:
-
-```text
-Status: Active
-Health: Warning
-```
-
-com:
-
-```text
-Database is not protected for 1023.0 seconds
-```
-
-e:
-
-```text
-Unprotected Window: 1023.0 seconds
-```
-
-Esse valor deve ser acompanhado com:
-
-```text
-rcv show database
-```
-
-e:
-
-```text
-rcv show restore_range
-```
-
-à medida que o Recovery Service processa redo e backups.
-
----
-
-# 34. Resultado final do laboratório
-
-Ao final:
-
-```text
-Oracle Database        19.29
-OS                     Oracle Linux 8.10
-Cloud Protect          SQLcl 26.2
-Database               ORCL
-Protected Database     Active
-Protection Policy      Bronze
-Retention              14 days
-Recovery Service       ca-montreal-1
-TDE Wallet             OPEN / AUTOLOGIN
-Encryption Key Check   PASS
-Datafiles encrypted    NO
-Archive Log Mode       YES
-Level 0 Backup         SUCCESS
-Real-Time Redo         true
-Archive Log interval   3600 seconds
-```
-
----
-
-# 35. Conclusão principal
-
-O laboratório comprovou que foi possível registrar e proteger uma Oracle Database 19.29 instalada manualmente em uma OCI Compute Instance utilizando Cloud Protect Fleet Agent.
-
-A database permaneceu com:
-
-```text
-datafiles/tablespaces ENCRYPTED = NO
-```
-
-mas possuía:
-
-```text
-TDE Wallet OPEN/AUTOLOGIN
-TDE Master Encryption Keys
-```
-
-O Cloud Protect retornou:
-
-```text
-Encryption Key Check = PASS
-```
-
-e conseguiu:
-
-```text
-Create Protected Database
-Configure RMAN
-Register Recovery Catalog
-Perform Level 0 Backup
-Enable Real-Time Redo
-```
-
-Portanto, neste laboratório, **não foi necessário criptografar previamente todos os datafiles para que o Cloud Protect realizasse a proteção da database no Autonomous Recovery Service**.
-
----
-
-# 36. Principais problemas encontrados
-
-## SQLcl antigo
-
-Sintoma:
-
-```text
-rcv
 Unknown Command
 ```
 
-Solução:
+**Causa**
 
-Atualizar SQLcl para versão com Cloud Protect Fleet Agent.
+SQLcl antigo.
+
+**Solução**
+
+Atualizar SQLcl.
 
 ---
 
-## Comentário na linha `key_file`
+## `RCV-00230` no OCI config
 
-Sintoma:
+**Erro**
 
 ```text
-RCV-00230
 Failed to update permissions for file ...
 ```
 
-Causa:
+**Causa**
 
 ```ini
 key_file=/home/oracle/.oci/oci_api_key.pem # TODO
 ```
 
-Correção:
+**Solução**
 
 ```ini
 key_file=/home/oracle/.oci/oci_api_key.pem
@@ -1217,21 +942,21 @@ key_file=/home/oracle/.oci/oci_api_key.pem
 
 ---
 
-## Região OCI incorreta
+## Região incorreta
 
-Sintoma:
+**Sintoma**
 
 ```text
 404 NotAuthorizedOrNotFound
 ```
 
-Configuração errada:
+**Errado**
 
 ```ini
 region=us-ashburn-1
 ```
 
-Configuração correta:
+**Correto**
 
 ```ini
 region=ca-montreal-1
@@ -1239,16 +964,16 @@ region=ca-montreal-1
 
 ---
 
-## Database em NOARCHIVELOG
+## NOARCHIVELOG
 
-Sintoma:
+**Erro**
 
 ```text
 Archive Log Mode Check
 Status: FAIL
 ```
 
-Correção:
+**Solução**
 
 ```sql
 shutdown immediate;
@@ -1259,31 +984,25 @@ alter database open;
 
 ---
 
-## `\` usado no SQLcl
+## Uso de `\` no SQLcl
 
-Sintoma:
+**Erro**
 
 ```text
 Unexpected token
 ```
 
-Causa:
+**Causa**
 
-Uso de:
+Uso de `\` como continuação de linha.
 
-```text
-\
-```
+**Solução**
 
-para continuar linhas.
-
-Correção:
-
-Executar comandos `rcv` em uma única linha.
+Executar o comando `rcv` em uma única linha.
 
 ---
 
-## Alias case-sensitive
+## Alias incorreto
 
 Não funcionou:
 
@@ -1299,38 +1018,24 @@ sql -name orcl_rcv_conn
 
 ---
 
-## Compartment OCID incorreto
+## `CreateProtectedDatabase` retornando 404
 
-Sintoma:
+**Sintoma**
 
 ```text
 CreateProtectedDatabase
 404 NotAuthorizedOrNotFound
 ```
 
-Apesar de:
+Mesmo com todos os prechecks passando.
 
-```text
-Archive Log Mode Check       PASS
-Database Status Check        PASS
-Database Version Check       PASS
-Encryption Key Check         PASS
-```
-
-O TRACE mostrou:
-
-```text
-opcDryRun=true
-CreateProtectedDatabase
-```
-
-A causa definitiva era:
+O problema real era:
 
 ```text
 compartment_id incorreto
 ```
 
-Depois de corrigir o OCID:
+Depois da correção:
 
 ```text
 Database is ready to be onboarded to Recovery Service.
@@ -1338,45 +1043,67 @@ Database is ready to be onboarded to Recovery Service.
 
 ---
 
-# 37. Comandos principais de operação
+# 20. Resultado final
 
-## Ver protected database
+| Item                     | Resultado                  |
+| ------------------------ | -------------------------- |
+| Oracle Database          | 19.29                      |
+| OCI Compute self-managed | ✅ Funcionou no laboratório |
+| Cloud Protect            | ✅                          |
+| SQLcl                    | 26.2                       |
+| Protected Database       | ✅ Active                   |
+| Bronze Policy            | ✅ 14 dias                  |
+| TDE Wallet               | ✅ OPEN / AUTOLOGIN         |
+| TDE Master Keys          | ✅                          |
+| Datafiles criptografados | ❌ Não                      |
+| Encryption Key Check     | ✅ PASS                     |
+| ARCHIVELOG               | ✅                          |
+| Level 0 Backup           | ✅ SUCCESS                  |
+| Real-Time Redo           | ✅ true                     |
+| Archive Log Backup       | ✅ 60 min                   |
+| Recovery Service Region  | `ca-montreal-1`            |
+
+---
+
+# 21. Comandos úteis
+
+## Status da database
 
 ```text
 rcv show database
 ```
 
-## Ver configuração RMAN
+## RMAN settings
 
 ```text
 rcv show rman
 ```
 
-## Ver schedules
+## Schedules
 
 ```text
 rcv show schedule
 ```
 
-## Ver restore range
+## Restore range
 
 ```text
 rcv show restore_range
 ```
 
-## Executar full backup
+## Backup Level 0
 
 ```text
 rcv backup database -level 0
 ```
 
-## Executar incremental
+## Backup Level 1
 
 ```text
 rcv backup database -level 1
 ```
 
-## Executar checks gerais
+## Health checks
 
 ```text
 rcv run checks
@@ -1400,98 +1127,29 @@ rcv run checks -group REALTIME_REDO_PRECHECKS
 rcv add realtime_redo
 ```
 
-## Desabilitar Real-Time Redo
+## Remover Real-Time Redo
 
 ```text
 rcv remove realtime_redo
 ```
 
----
-
-# 38. Habilitação de TRACE
-
-Para aumentar o logging do Fleet Agent:
+## TRACE
 
 ```text
 rcv configure log -log_level TRACE
 ```
 
-Também foi utilizado debug do OCI Java SDK:
+## OCI Java SDK DEBUG
 
 ```bash
 export JAVA_TOOL_OPTIONS="-Dorg.slf4j.simpleLogger.defaultLogLevel=debug"
 ```
 
-Ao iniciar SQLcl:
-
-```text
-Picked up JAVA_TOOL_OPTIONS:
--Dorg.slf4j.simpleLogger.defaultLogLevel=debug
-```
-
-Os logs do Cloud Protect ficaram em:
-
-```text
-/u01/app/oracle/rcv/log
-```
-
-e:
-
-```text
-/u01/app/oracle/rcv/dbs/orcl/log
-```
-
 ---
 
-# 39. Diretórios importantes
+# 22. Segurança
 
-## Oracle Home
-
-```text
-/u01/app/oracle/product/19c/dbhome_1
-```
-
-## TDE Wallet
-
-```text
-/u01/app/oracle/admin/ORCL/wallet/tde
-```
-
-## Server SEPS Wallet
-
-```text
-/u01/app/oracle/admin/ORCL/wallet/server_seps
-```
-
-## Cloud Protect metadata
-
-```text
-/u01/app/oracle/rcv
-```
-
-## Cloud Protect database metadata
-
-```text
-/u01/app/oracle/rcv/dbs/orcl
-```
-
-## Cloud Protect logs
-
-```text
-/u01/app/oracle/rcv/dbs/orcl/log
-```
-
-## SBT Library
-
-```text
-/u01/app/oracle/product/19c/dbhome_1/lib/libra.so
-```
-
----
-
-# 40. Segurança antes de publicar no GitHub
-
-Antes de publicar esta documentação em um repositório público, substituir por placeholders:
+Antes de publicar em um GitHub público, substitua:
 
 ```text
 <TENANCY_OCID>
@@ -1506,26 +1164,40 @@ Antes de publicar esta documentação em um repositório público, substituir po
 <WALLET_PASSWORD>
 ```
 
-Nunca publicar:
+Nunca publique:
 
 ```text
 oci_api_key.pem
-passwords
-wallet passwords
 private keys
-API signing private keys
+wallet passwords
+API signing keys
 Authorization headers
 tokens
 ```
 
-Também é recomendável mascarar:
+---
+
+# Conclusão
+
+Este laboratório demonstrou com sucesso o fluxo:
 
 ```text
-VPC User
-DBIDs
-full OCIDs
-internal hostnames
-private IP addresses
+Oracle Database 19.29
+self-managed em OCI Compute
+        │
+        │ Datafiles ENCRYPTED = NO
+        │ TDE Wallet OPEN/AUTOLOGIN
+        ▼
+Cloud Protect Fleet Agent
+        │
+        │ RMAN / libra.so
+        ▼
+Autonomous Recovery Service
+        │
+        ├── Protected Database Active
+        ├── Bronze — 14 dias
+        ├── Level 0 Backup
+        └── Real-Time Redo
 ```
 
-quando não forem necessários para explicar o procedimento.
+> **Conclusão prática:** neste laboratório, não foi necessário criptografar previamente os datafiles com TDE para que o Cloud Protect registrasse a database e realizasse a proteção no Autonomous Recovery Service.
