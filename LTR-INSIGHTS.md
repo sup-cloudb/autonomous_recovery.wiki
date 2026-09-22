@@ -38,7 +38,7 @@ Não. A policy curta continua enviando incrementais e redo normalmente. O LTR é
 
 O LTR não é iniciado por um comando `RMAN> BACKUP ...` executado no banco de origem. Ele é solicitado pela Console/API do OCI e criado pelo ARS.
 
-
+```
 [opc@hostvmy1-wlnlf ~]$ sudo su - oracle
 Last login: Tue Sep 22 10:42:53 -03 2026 on pts/1
 [oracle@hostvmy1-wlnlf ~]$ . DB26AI.env
@@ -78,41 +78,6 @@ BS Key  Type LV Size       Device Type Elapsed Time Completion Time
   ---- -- ---- ---------- --------- ----------- ------ ----
   5    0  Incr 44806651   21-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/DATAFILE/UNDOTBS1.OMF.19D8BA9F
 
-BS Key  Type LV Size       Device Type Elapsed Time Completion Time
-------- ---- -- ---------- ----------- ------------ ---------------
-69      Incr 0  1.19G      SBT_TAPE    00:00:10     21-SEP-26
-        BP Key: 69   Status: AVAILABLE  Compressed: NO  Tag: DBTREGULAR-L01790021705784TVS
-        Handle: 2uji57l3_94_1_1   Media: Recovery Appliance (DB26AI)
-  List of Datafiles in backup set 69
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  1    0  Incr 44806655   21-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/DATAFILE/SYSTEM.OMF.7EDB07E0
-
-BS Key  Type LV Size       Device Type Elapsed Time Completion Time
-------- ---- -- ---------- ----------- ------------ ---------------
-70      Incr 0  6.53G      SBT_TAPE    00:00:33     21-SEP-26
-        BP Key: 70   Status: AVAILABLE  Compressed: NO  Tag: DBTREGULAR-L01790021705784TVS
-        Handle: 2rhi57l1_91_1_1   Media: Recovery Appliance (DB26AI)
-  List of Datafiles in backup set 70
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  3    0  Incr 44806643   21-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/DATAFILE/SYSAUX.OMF.422C06ED
-
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  2    0  Incr 32529618   27-AUG-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/40B664CF931B20C0E0635907F40A6505/DATAFILE/SYSTEM.OMF.727E8080
-
-BS Key  Type LV Size       Device Type Elapsed Time Completion Time
-------- ---- -- ---------- ----------- ------------ ---------------
-91      Incr 0  379.00M    SBT_TAPE    00:00:01     21-SEP-26
-        BP Key: 91   Status: AVAILABLE  Compressed: NO  Tag: DBTREGULAR-L01790021705784TVS
-        Handle: 3jpl57o9_115_1_1   Media: Recovery Appliance (DB26AI)
-  List of Datafiles in backup set 91
-  Container ID: 2, PDB Name: PDB$SEED
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  4    0  Incr 32529618   27-AUG-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/40B664CF931B20C0E0635907F40A6505/DATAFILE/SYSAUX.OMF.7EAA965A
-
 
 ...
 
@@ -137,51 +102,91 @@ BS Key  Type LV Size       Device Type Elapsed Time Completion Time
   ---- -- ---- ---------- --------- ----------- ------ ----
   3    1  Incr 45174401   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/DATAFILE/SYSAUX.OMF.422C06ED
 
-BS Key  Type LV Size       Device Type Elapsed Time Completion Time
-------- ---- -- ---------- ----------- ------------ ---------------
-144     Incr 1  28.75M     SBT_TAPE    00:00:01     22-SEP-26
-        BP Key: 144   Status: AVAILABLE  Compressed: NO  Tag: DBTREGULAR-L11790064221040DEP
-        Handle: 58kvdg24_168_1_1   Media: Recovery Appliance (DB26AI)
-  List of Datafiles in backup set 144
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  5    1  Incr 45174409   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/DATAFILE/UNDOTBS1.OMF.19D8BA9F
-
-BS Key  Type LV Size       Device Type Elapsed Time Completion Time
-------- ---- -- ---------- ----------- ------------ ---------------
-145     Incr 1  22.75M     SBT_TAPE    00:00:00     22-SEP-26
-        BP Key: 145   Status: AVAILABLE  Compressed: NO  Tag: DBTREGULAR-L11790064221040DEP
-        Handle: 59mvdg26_169_1_1   Media: Recovery Appliance (DB26AI)
-  List of Datafiles in backup set 145
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  1    1  Incr 45174413   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/DATAFILE/SYSTEM.OMF.7EDB07E0
-
-...
-
-BS Key  Type LV Size       Device Type Elapsed Time Completion Time
-------- ---- -- ---------- ----------- ------------ ---------------
-163     Incr 1  256.00K    SBT_TAPE    00:00:00     22-SEP-26
-        BP Key: 163   Status: AVAILABLE  Compressed: NO  Tag: DBTREGULAR-L11790064221040DEP
-        Handle: 5r30eg2j_187_1_1   Media: Recovery Appliance (DB26AI)
-  List of Datafiles in backup set 163
-  Container ID: 5, PDB Name: PDBCLONE10
-  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
-  ---- -- ---- ---------- --------- ----------- ------ ----
-  39   1  Incr 45174491   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/459D874744CA2628E0632F00020AF296/DATAFILE/USERS.OMF.2BA4122E
-
 
 RMAN>
+```
+Ou seja, nao aparece o LTR com uma visao direto do controlfile.
+
+Porem no catálogo DBRS ele aparece como um backup RMAN:
+
+```
+[oracle@hostvmy1-wlnlf ~]$ export TNS_ADMIN=/var/opt/oracle/dbaas_acfs/DB26AI/TEMP_TNS
+[oracle@hostvmy1-wlnlf ~]$  rman target  / CATALOG "/@DBRS"
+
+Recovery Manager: Release 23.26.1.0.0 - Production on Tue Sep 22 10:51:31 2026
+Version 23.26.1.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: DB26AI (DBID=4146941561)
+connected to recovery catalog database
+PL/SQL package ZRCVPZWGLPWEEWQGOWQLBTJIJC.DBMS_RCVCAT version 23.04.00.23. in RCVCAT database is not current version 23.26.01.00
+PL/SQL package ZRCVPZWGLPWEEWQGOWQLBTJIJC.DBMS_RCVMAN version 23.04.00.23 in RCVCAT database is not current version 23.26.01.00
 
 
-Mesmo assim, no catálogo DBRS ele aparece como um backup RMAN:
+RMAN> list backup of database summary ;
+list backup of database summary ;
 
-```text
-Device Type: SBT_TAPE
-Tag: LTR_...
-Handle: RA_SBT_...
-Keep: BACKUP_LOGS
-Until: <data de expiração>
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+142365666 B  0  A SBT_TAPE    21-SEP-26       1       2       YES        DBTREGULAR-L01790021705784TVS
+142365679 B  0  A SBT_TAPE    21-SEP-26       1       2       YES        DBTREGULAR-L01790021705784TVS
+142584579 B  1  A SBT_TAPE    22-SEP-26       1       2       YES        DBTREGULAR-L11790064221040DEP
+142584583 B  0  A SBT_TAPE    22-SEP-26       1       2       YES        DBTREGULAR-L11790064221040DEP
+142584587 B  1  A SBT_TAPE    22-SEP-26       1       2       YES        DBTREGULAR-L11790064221040DEP
+142584592 B  1  A SBT_TAPE    22-SEP-26       1       2       YES        DBTREGULAR-L11790064221040DEP
+142584599 B  0  A SBT_TAPE    22-SEP-26       1       2       YES        DBTREGULAR-L11790064221040DEP
+142586372 B  0  A SBT_TAPE    22-SEP-26       1       2       YES        DBTREGULAR-L11790064221040DEP
+142654693 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+142654701 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+142654986 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+142655012 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+142655025 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+142655037 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+142655058 B  0  A SBT_TAPE    22-SEP-26       1       1       YES        LTR_20260922104900401_238062
+
+
+RMAN> list backup of database ;
+
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+142654851 Incr 0  256.00K    SBT_TAPE    05:57:35     22-SEP-26
+        BP Key: 142654852   Status: AVAILABLE  Compressed: YES  Tag: LTR_20260922104900401_238062
+        Handle: RA_SBT_DB26AI_142654682_a252ug2d_660474178_1_3_142584793_1573304491_196697   Media: idy9y91dv9oy.objectstora~.ca-m~/YUL-002-cl-196697-DB26AI_PPB_YUL
+        `Keep: BACKUP_LOGS`        Until: 20-JAN-27
+  List of Datafiles in backup set 142654851
+  Container ID: 4, PDB Name: PDBNOVO2
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  47   0  Incr 45174453   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/459D5AF359150EABE0632F00020A598B/DATAFILE/UNDO_6.OMF.53C6AD41
+
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+142654913 Incr 0  281.50M    SBT_TAPE    05:57:42     22-SEP-26
+        BP Key: 142654914   Status: AVAILABLE  Compressed: YES  Tag: LTR_20260922104900401_238062
+        Handle: RA_SBT_DB26AI_142654682_ok52ug2e_660284180_1_3_142584839_1573304491_196697   Media: idy9y91dv9oy.objectstora~.ca-m~/YUL-002-cl-196697-DB26AI_PPB_YUL
+        **Keep: BACKUP_LOGS**        Until: 20-JAN-27
+  List of Datafiles in backup set 142654913
+  Container ID: 4, PDB Name: PDBNOVO2
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  28   0  Incr 45174461   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/459D5AF359150EABE0632F00020A598B/DATAFILE/SYSTEM.OMF.28BE8CB4
+
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+142654917 Incr 0  748.75M    SBT_TAPE    05:57:48     22-SEP-26
+        BP Key: 142654918   Status: AVAILABLE  Compressed: YES  Tag: LTR_20260922104900401_238062
+        Handle: RA_SBT_DB26AI_142654682_h052ug2a_660294176_1_3_142584819_1573304491_196697   Media: idy9y91dv9oy.objectstora~.ca-m~/YUL-002-cl-196697-DB26AI_PPB_YUL
+        Keep: BACKUP_LOGS        Until: 20-JAN-27
+  List of Datafiles in backup set 142654917
+  Container ID: 4, PDB Name: PDBNOVO2
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  29   0  Incr 45174443   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/459D5AF359150EABE0632F00020A598B/DATAFILE/SYSAUX.OMF.5666D498
+
+
 ```
 
 O atributo `KEEP` tem efeito semelhante a um backup RMAN arquivístico com `KEEP UNTIL TIME`: o LTR fica protegido até a data indicada, juntamente com os logs necessários para recuperação.
@@ -207,14 +212,41 @@ No ambiente validado, o LTR não apareceu ao usar apenas `rman target /`, pois o
 
 O ARS usa infraestrutura em uma tenancy gerenciada pela Oracle. As peças do LTR não são objetos no bucket do cliente e não podem ser administradas pela página de Object Storage da tenancy.
 
+
 Isso cria um **air gap lógico**:
 
-- permissões sobre buckets da tenancy do cliente não dão acesso às peças brutas do LTR;
-- o banco troca dados de backup/restore com o ARS por endpoint privado;
-- o LTR é administrado pela OCI Console/API do Recovery Service;
-- IAM do Recovery Service ainda determina quem pode criar, alterar ou solicitar exclusão do LTR.
+exemplo : 
+> bucket com namespace do tenancy user
+<img width="775" height="478" alt="image" src="https://github.com/user-attachments/assets/e59f1136-6188-4876-a0f6-dbe7b183349c" />
 
-Para retenção imutável, aplique as opções de retenção/retention lock adequadas à política de proteção.
+e o backup esta em outro namespace : 
+
+```
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+142655037 Incr 0  743.25M    SBT_TAPE    05:58:01     22-SEP-26
+        BP Key: 142655038   Status: AVAILABLE  Compressed: YES  Tag: LTR_20260922104900401_238062
+        Handle: RA_SBT_DB26AI_142654682_l652ug2f_660374182_1_3_142585528_1573304491_196697   Media: **idy9y91dv9oy**.objectstora~.ca-m~/YUL-002-cl-196697-DB26AI_PPB_YUL
+        Keep: BACKUP_LOGS        Until: 20-JAN-27
+  List of Datafiles in backup set 142655037
+  Container ID: 5, PDB Name: PDBCLONE10
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  37   0  Incr 45174470   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/459D874744CA2628E0632F00020AF296/DATAFILE/SYSAUX.OMF.203EF133
+
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+142655058 Incr 0  281.50M    SBT_TAPE    05:58:02     22-SEP-26
+        BP Key: 142655059   Status: AVAILABLE  Compressed: YES  Tag: LTR_20260922104900401_238062
+        Handle: RA_SBT_DB26AI_142654682_sq52ug2i_660364186_1_3_142586372_1573304491_196697   Media: **idy9y91dv9oy**.objectstora~.ca-m~/YUL-002-cl-196697-DB26AI_PPB_YUL
+        Keep: BACKUP_LOGS        Until: 20-JAN-27
+  List of Datafiles in backup set 142655058
+  Container ID: 5, PDB Name: PDBCLONE10
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  36   0  Incr 45174486   22-SEP-26              NO    @QNcL8Ar9/VMCND2-95CA858275ACEFCBFF6299BA9E8C2A85/DB26AI_PPB_YUL/459D874744CA2628E0632F00020AF296/DATAFILE/SYSTEM.OMF.558985A3
+```
+
 
 ---
 
